@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register</title>
+<link rel="icon" type="image/png" href="logo.png">
+<script defer src="https://unpkg.com/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script defer src="liveness.js?v=4"></script>
+<style>
+:root { --navy:#1c3a5e; --ink:#16233d; --muted:#566580; --soft:#6b7a94; --line:#dce4ef; --line2:#c7d7ec; --bg:#f3f6fb; --tint:#eef3fa;
+  --ok:#15803d; --okbg:#e8f8ef; --err:#b42318; --errbg:#fef3f2; --warnbg:#fffbeb; --warnline:#f0d58a; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--ink); display: flex; justify-content: center; align-items: flex-start; padding: 16px 12px 40px; }
+h2 { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
+p.sub { margin: 0 0 18px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+button { margin-top: 12px; width: 100%; padding: 14px; font-size: 15px; border-radius: 10px; border: none; cursor: pointer; font-family: inherit; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.primary { background: var(--navy); color: #fff; font-weight: 600; }
+.primary:not(:disabled):hover { background: #16304f; }
+.secondary { background: var(--tint); color: var(--navy); border: 1px solid var(--line2); font-weight: 600; }
+.link { width: auto; margin: 0; padding: 4px 6px; background: none; color: #2f6fd6; font-size: 13px; font-weight: 600; text-decoration: underline; }
+input, select { width: 100%; padding: 11px 12px; font-size: 16px; font-family: inherit; background: #fff; border: 1px solid var(--line2); border-radius: 10px; color: var(--ink); }
+input::placeholder { color: #9aa9c0; }
+input:focus, select:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(47,111,214,.15); }
+select:disabled, input:disabled { background: #f4f7fb; color: #8a9bb5; }
+.invalid, .invalid:focus { border-color: var(--err) !important; box-shadow: 0 0 0 3px rgba(180,35,24,.12) !important; }
+:focus-visible { outline: 3px solid #2f6fd6; outline-offset: 2px; }
+input:focus-visible, select:focus-visible { outline: none; }
+
+.card { width: 100%; max-width: 580px; background: #fff; border: 1px solid var(--line); border-radius: 20px;
+  padding: 22px 20px 24px; box-shadow: 0 4px 24px rgba(22,58,94,.06); transition: filter .3s; }
+.card.blurred { filter: blur(4px); pointer-events: none; }
+.step { display: none; }
+.step.show { display: block; }
+
+/* header + progress */
+.top { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.top img { width: 36px; height: 36px; object-fit: contain; }
+.top b { display: block; font-size: 15px; }
+.top span { font-size: 12px; color: var(--soft); }
+.badge { display: none; margin-left: auto; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 20px;
+  background: var(--okbg); font-size: 11px; color: var(--ok); font-weight: 600; white-space: nowrap; }
+.badge.visible { display: flex; }
+.badge i { width: 6px; height: 6px; border-radius: 50%; background: #16a34a; }
+.progress { display: flex; gap: 6px; margin: 0 0 22px; padding: 0; list-style: none; }
+.progress li { flex: 1; font-size: 12px; color: var(--soft); font-weight: 600; }
+.progress li::before { content: ""; display: block; height: 5px; border-radius: 3px; background: var(--line); margin-bottom: 6px; }
+.progress li.done::before, .progress li.now::before { background: var(--navy); }
+.progress li.now { color: var(--navy); }
+.progress li span { display: inline; }
+
+/* step 1: role cards */
+.qlabel { font-size: 15px; font-weight: 700; margin: 0 0 10px; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.choices.one { grid-template-columns: 1fr; }
+.choice { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1.5px solid var(--line2);
+  border-radius: 14px; cursor: pointer; background: #fff; transition: border-color .15s, background .15s; }
+.choice:hover { border-color: #8fa8cc; }
+.choice input { position: absolute; opacity: 0; pointer-events: none; }
+.choice .ic { flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; background: var(--tint); display: flex; align-items: center; justify-content: center; }
+.choice .ic svg { width: 22px; height: 22px; stroke: var(--navy); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.choice b { display: block; font-size: 15px; margin-bottom: 2px; }
+.choice small { display: block; font-size: 12.5px; color: var(--soft); line-height: 1.4; }
+.choice:has(input:checked) { border-color: var(--navy); background: #f5f8fd; box-shadow: 0 0 0 1px var(--navy) inset; }
+.choice:has(input:checked) .ic { background: var(--navy); }
+.choice:has(input:checked) .ic svg { stroke: #fff; }
+.choice:has(input:focus-visible) { outline: 3px solid #2f6fd6; outline-offset: 2px; }
+.need { margin: 0 0 6px; padding: 14px 16px; border-radius: 12px; background: var(--tint); font-size: 13.5px; line-height: 1.5; }
+.need b { display: block; margin-bottom: 4px; font-size: 13px; color: var(--navy); }
+.need ul { margin: 0; padding-left: 18px; color: #3c4a63; }
+
+/* step 2: sections */
+.chip { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 18px; border-radius: 12px; background: var(--tint); font-size: 14px; }
+.chip span { flex: 1; }
+.form { counter-reset: sec; }
+.sec { border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 4px; margin-bottom: 14px; }
+.sec h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 16px; }
+.sec h3::before { counter-increment: sec; content: counter(sec); flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--navy); color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.sec > p.desc { margin: 0 0 14px 36px; font-size: 13px; color: var(--soft); line-height: 1.45; }
+.grid { display: grid; gap: 0 12px; grid-template-columns: 1fr; }
+@media (min-width: 520px) { .grid.two { grid-template-columns: 1fr 1fr; } .grid .span2 { grid-column: 1 / -1; } }
+.fld { margin-bottom: 14px; }
+.fld > label { display: block; font-size: 13px; font-weight: 600; color: #3c4a63; margin-bottom: 6px; }
+.opt { font-weight: 400; color: #8a9bb5; }
+.hint { margin: 6px 0 0; font-size: 12.5px; color: var(--soft); line-height: 1.4; }
+.note { display: flex; gap: 10px; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.5;
+  background: var(--warnbg); border: 1px solid var(--warnline); color: #7a4b05; }
+.note.info { background: #f1f6ff; border-color: #c9dbfa; color: #1e3f78; }
+.row2 { display: flex; gap: 8px; align-items: stretch; }
+.row2 button { width: auto; margin: 0; padding: 10px 14px; white-space: nowrap; font-size: 14px; }
+.row2 + .row2 { margin-top: 8px; }
+.verified { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 12px; border-radius: 20px; background: var(--okbg); color: var(--ok); font-size: 13px; font-weight: 600; }
+.errbox { display: none; margin: 4px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--errbg); border: 1px solid #f5c2bc; color: var(--err); font-size: 14px; }
+.errbox.show { display: block; }
+
+/* ID picture */
+.photo-row { display: flex; gap: 16px; align-items: flex-start; }
+.photo-box { flex-shrink: 0; width: 120px; height: 120px; border-radius: 12px; border: 1.5px dashed #9fb4d1; background: #fcfdff;
+  display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.photo-box img { width: 100%; height: 100%; object-fit: cover; }
+.photo-box svg { width: 56px; height: 56px; stroke: #b6c4d9; fill: none; stroke-width: 1.5; stroke-linecap: round; }
+.photo-box.has { border-style: solid; border-color: var(--line2); }
+.photo-box.invalid { border-color: var(--err); }
+.photo-side { flex: 1; min-width: 0; }
+.photo-rules { margin: 0; padding-left: 18px; font-size: 13px; color: #3c4a63; line-height: 1.6; }
+.photo-side button { width: auto; margin-top: 10px; padding: 10px 16px; font-size: 14px; }
+.status.ok { color: var(--ok); }
+
+/* step 3: face */
+.cam { background: #f4f7fb; border-radius: 14px; padding: 14px 0; display: flex; flex-direction: column; align-items: center; }
+#faceVideo { transform: scaleX(-1); width: min(90%, 340px); height: auto; aspect-ratio: 1 / 1; object-fit: cover; display: block; margin: 0 auto;
+  border-radius: 14px; border: 1px solid var(--line2); }
+.status { margin: 10px 0 0; padding: 0 10px; font-size: 13px; color: var(--muted); text-align: center; }
+.status.error { color: var(--err); }
+.fld .status { text-align: left; padding: 0; margin: 6px 0 0; min-height: 1.2em; }
+.who { margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; background: var(--tint); border: 1px solid var(--line2); }
+.who b { display: block; font-size: 16px; }
+.who span { font-size: 13px; color: #3c5a80; }
+.tips { margin: 12px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+/* overlays (unchanged look) */
+.overlay { position: fixed; inset: 0; display: none; justify-content: center; align-items: center; padding: 12px;
+  background: rgba(22,35,61,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.overlay.show { display: flex; }
+#consentOverlay { z-index: 999; display: flex; }
+#declinedOverlay { z-index: 998; flex-direction: column; gap: 10px; color: #fff; text-align: center; }
+#declinedOverlay button { width: auto; padding: 10px 22px; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); }
+#alertOverlay { z-index: 1000; }
+.modal { width: 100%; max-width: 480px; max-height: 94vh; max-height: 94dvh; overflow-y: auto; background: #fff; border: 1px solid var(--line);
+  border-radius: 16px; padding: 24px 22px; box-shadow: 0 30px 80px rgba(22,58,94,.25); }
+.modal h3 { margin: 16px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+.modal h3:first-of-type { margin-top: 0; }
+.consent-wrap { position: relative; }
+.consent-wrap::after { content: "Scroll to read more"; position: absolute; left: 0; right: 6px; bottom: 0; height: 40px;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; font-size: 11px; color: var(--muted);
+  background: linear-gradient(to bottom, rgba(255,255,255,0), #fff 80%); pointer-events: none; transition: opacity .2s; }
+.consent-wrap.end::after { opacity: 0; }
+.consent-body { max-height: 34vh; max-height: 34dvh; overflow-y: auto; font-size: 13.5px; line-height: 1.6; color: #4a5b78; padding-right: 6px; }
+.consent-body p, .consent-body ul { margin: 0 0 8px; }
+.consent-body ul { padding-left: 18px; }
+.check { display: flex; gap: 10px; margin: 18px 0 6px; font-size: 13px; line-height: 1.5; color: #3c4a63; cursor: pointer; }
+.check input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--navy); padding: 0; }
+.row { display: flex; gap: 10px; }
+#consentAccept { flex: 2; }
+#consentDecline { flex: 1; background: #fff; color: var(--muted); border: 1px solid var(--line); }
+#alertMessage { margin: 0 0 6px; font-size: 14.5px; line-height: 1.6; white-space: pre-line; }
+#denyOverlay { z-index: 997; flex-direction: column; gap: 6px; text-align: center; color: #fff;
+  background: #dc2626; -webkit-backdrop-filter: none; backdrop-filter: none; animation: denyFlash 1s steps(2) 3; }
+#denyOverlay .t { font-size: 30px; font-weight: 900; letter-spacing: 1px; }
+#denyOverlay .m { font-size: 15px; max-width: 300px; opacity: .95; }
+@keyframes denyFlash { 0% { background: #dc2626; } 100% { background: #7f1d1d; } }
+@media (prefers-reduced-motion: reduce) { #denyOverlay { animation: none; } }
+#captureOverlay { z-index: 996; }
+#captureOverlay .modal { max-width: 340px; text-align: center; }
+#captureOverlay .tick { width: 72px; height: 72px; margin: 0 auto 12px; border-radius: 50%; background: var(--okbg);
+  display: flex; align-items: center; justify-content: center; }
+#captureOverlay .tick svg { width: 38px; height: 38px; stroke: #16a34a; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#captureOverlay h2 { margin: 0 0 4px; font-size: 22px; color: var(--ok); }
+#captureOverlay p { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+/* review sheet */
+#reviewOverlay { z-index: 995; }
+#reviewOverlay h2:focus { outline: none; }
+.rv-photo { display: block; width: 110px; height: 110px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line2); margin: 0 auto 16px; }
+.rv-list { margin: 0 0 4px; font-size: 14px; }
+.rv-list div { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.rv-list dt { color: var(--soft); flex-shrink: 0; }
+.rv-list dd { margin: 0; font-weight: 600; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+#reviewOverlay .row { margin-top: 6px; }
+#reviewEdit { flex: 1; }
+#reviewConfirm { flex: 2; }
+@media (max-width: 400px) { .choices { grid-template-columns: 1fr; } .card { padding: 18px 14px 20px; } .sec { padding: 14px 12px 2px; } }
+</style>
+</head>
+<body>
+
+<div id="consentOverlay" class="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+    <h2 id="consentTitle">Biometric Data Consent</h2>
+    <p class="sub">Required before registration</p>
+    <div class="consent-wrap" id="consentWrap">
+      <div class="consent-body" id="consentBody" tabindex="0">
+        <h3>What we collect</h3>
+        <p>Your name, birthdate, blood type, ID picture, school details, emergency contact, a photo of your face and a numeric face template made from it, saved against your ID. Faculty also give their TIN and GSIS number.</p>
+        <h3>Purpose</h3>
+        <ul>
+          <li>Identity verification during entry and exit logging</li>
+          <li>Attendance tracking within authorized premises</li>
+        </ul>
+        <h3>How it is stored</h3>
+        <ul>
+          <li>Kept in a secured database accessible only to authorized administrators</li>
+          <li>Not shared with third parties</li>
+        </ul>
+        <h3>Your rights</h3>
+        <ul>
+          <li>You may request deletion by contacting the system administrator</li>
+          <li>Providing biometric data is required to use this system</li>
+        </ul>
+        <h3>Legal basis</h3>
+        <p>Collection follows applicable data privacy laws. Your data will not be sold, rented, or disclosed to unauthorized parties.</p>
+      </div>
+    </div>
+    <label class="check">
+      <input type="checkbox" id="consentCheckbox" onchange="document.getElementById('consentAccept').disabled = !this.checked">
+      <span>I have read and understood the above, and I voluntarily consent to the collection and processing of my biometric data for the stated purposes.</span>
+    </label>
+    <div class="row">
+      <button id="consentDecline" type="button" onclick="declineConsent()">Decline</button>
+      <button id="consentAccept" type="button" class="primary" disabled onclick="acceptConsent()">Accept &amp; continue</button>
+    </div>
+  </div>
+</div>
+
+<div id="reviewOverlay" class="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+    <h2 id="reviewTitle" tabindex="-1">Review your information</h2>
+    <p class="sub">Check that everything is correct before proceeding to face registration.</p>
+    <img class="rv-photo" id="reviewPhoto" alt="Your ID picture">
+    <div id="reviewBody"></div>
+    <div class="row">
+      <button id="reviewEdit" type="button" class="secondary">Edit</button>
+      <button id="reviewConfirm" type="button" class="primary">Confirm &amp; continue</button>
+    </div>
+  </div>
+</div>
+
+<div id="declinedOverlay" class="overlay" role="alertdialog" aria-modal="true" aria-labelledby="declinedTitle">
+  <div id="declinedTitle">Consent was declined.</div>
+  <div style="font-size:13px;opacity:.85">You must consent to biometric data collection to register.</div>
+  <button type="button" id="declinedBtn" onclick="reopenConsent()">Review consent again</button>
+</div>
+
+<div id="alertOverlay" class="overlay">
+  <div class="modal" style="max-width:380px" role="alertdialog" aria-modal="true" aria-labelledby="alertTitle" aria-describedby="alertMessage">
+    <h3 id="alertTitle">Notice</h3>
+    <p id="alertMessage"></p>
+    <button type="button" id="alertOk" class="primary">OK</button>
+  </div>
+</div>
+
+<div id="denyOverlay" class="overlay" role="alert" aria-live="assertive" onclick="hideDeny()">
+  <svg viewBox="0 0 24 24" width="110" height="110" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+  <div class="t" id="denyTitle">ALREADY REGISTERED</div>
+  <div class="m" id="denyMsg"></div>
+</div>
+
+<div id="captureOverlay" class="overlay">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="captureTitle">
+    <div class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div>
+    <h2 id="captureTitle">Face Captured!</h2>
+    <p>Your face was captured successfully.</p>
+    <button type="button" id="captureOk" class="primary" onclick="hideCaptured()">OK</button>
+    <button type="button" class="secondary" onclick="hideCaptured(); capture();">Retake</button>
+  </div>
+</div>
+
+<div class="card blurred" id="mainCard" inert>
+  <div class="top">
+    <img src="logo.png" alt="" onerror="this.remove()">
+    <div><b>CTU Campus Access</b><span>Registration</span></div>
+    <div class="badge" id="badge"><i></i>Consent given</div>
+  </div>
+
+  <ol class="progress" id="progress" aria-label="Registration progress">
+    <li data-n="1">1 · <span>Who you are</span></li>
+    <li data-n="2">2 · <span>Your details</span></li>
+    <li data-n="3">3 · <span>Your face</span></li>
+  </ol>
+
+  <!-- STEP 1: role -->
+  <div class="step show" id="stepRole">
+    <h2>Who are you?</h2>
+    <p class="sub">Choose what describes you at CTU. The form will only ask for what you need.</p>
+
+    <div id="roleChoices">
+    <p class="qlabel" id="roleQ">I am a…</p>
+    <div class="choices" role="radiogroup" aria-labelledby="roleQ">
+      <label class="choice"><input type="radio" name="role" value="student">
+        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11.5V16c0 1.5 2.5 3 5 3s5-1.5 5-3v-4.5"/></svg></span>
+        <span><b>Student</b><small>Currently enrolled at CTU</small></span></label>
+      <label class="choice"><input type="radio" name="role" value="faculty">
+        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7 9h6M7 12h4"/></svg></span>
+        <span><b>Faculty</b><small>Teaching personnel</small></span></label>
+      <label class="choice"><input type="radio" name="role" value="staff">
+        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18"/></svg></span>
+        <span><b>Staff</b><small>Non-teaching personnel</small></span></label>
+      <label class="choice"><input type="radio" name="role" value="alumni">
+        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13.5L7.5 21l4.5-2.5 4.5 2.5-1.5-7.5"/></svg></span>
+        <span><b>Alumni</b><small>Graduated from CTU</small></span></label>
+    </div>
+    </div>
+    <div class="chip" id="roleChip" hidden><span>I am a <b id="roleChipName"></b></span><button type="button" class="link" id="roleChange">Change</button></div>
+
+    <div id="studentType" hidden>
+      <p class="qlabel" id="stypeQ">Do you already have a CTU student ID number?</p>
+      <div class="choices one" role="radiogroup" aria-labelledby="stypeQ">
+      <label class="choice"><input type="radio" name="stype" value="new" checked>
+        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
+        <span><b>No, I am a new student</b><small>First year or transferee. You do not have an ID number yet. EDP will release it after you register.</small></span></label>
+      <label class="choice"><input type="radio" name="stype" value="old">
+        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M6 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M14 10h4M14 13h3"/></svg></span>
+        <span><b>Yes, I am an old student</b><small>You will confirm it is you with a code sent to your CTU email.</small></span></label>
+      </div>
+    </div>
+
+    <div class="need" id="needBox" hidden><b>Have these ready</b><ul id="needList"></ul></div>
+    <p class="status error" id="roleStatus" role="alert" style="text-align:left;padding:0"></p>
+    <button type="button" id="roleNext" class="primary">Continue</button>
+  </div>
+
+  <!-- STEP 2: details -->
+  <div class="step" id="stepForm">
+    <div class="chip"><span>Registering as <b id="chipRole"></b></span><button type="button" class="link" id="changeRole">Change</button></div>
+
+    <div class="form">
+      <!-- Identity -->
+      <section class="sec" id="secId" aria-labelledby="secIdT">
+        <h3 id="secIdT">Confirm who you are</h3>
+        <p class="desc" id="secIdDesc"></p>
+        <div class="note" id="alumniNote" hidden>Use the student ID number you had when you studied. Your birthdate must match our records.</div>
+        <div class="fld" id="fId">
+          <label for="idNumber" id="idLabel">ID number</label>
+          <input id="idNumber" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="e.g. 1349764">
+        </div>
+        <div class="fld" id="fEmail">
+          <label for="email">CTU email</label>
+          <div class="row2">
+            <input id="email" type="email" maxlength="100" autocomplete="email" placeholder="yourname@ctu.edu.ph">
+            <button type="button" id="sendPin" class="secondary">Send code</button>
+          </div>
+          <div class="row2" id="pinRow" hidden>
+            <input id="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code from Outlook">
+            <button type="button" id="verifyPin" class="primary">Verify</button>
+          </div>
+          <span class="verified" id="emailOk" hidden>&#10003; Email verified</span>
+          <p class="status" id="emailStatus" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- Personal -->
+      <section class="sec" aria-labelledby="secPT">
+        <h3 id="secPT">Personal information</h3>
+        <p class="desc">Type your name exactly as it appears on your school records.</p>
+        <div class="grid two">
+          <div class="fld">
+            <label for="firstName">First name</label>
+            <input id="firstName" maxlength="100" autocomplete="given-name">
+          </div>
+          <div class="fld">
+            <label for="middleName">Middle name</label>
+            <input id="middleName" maxlength="100" autocomplete="additional-name" placeholder="Type N/A if none" aria-describedby="middleHint">
+          </div>
+          <div class="fld span2">
+            <label for="lastName">Last name</label>
+            <input id="lastName" maxlength="100" autocomplete="family-name">
+          </div>
+          <div class="fld">
+            <label for="birthdate">Birthdate</label>
+            <input id="birthdate" type="date" autocomplete="bday">
+          </div>
+          <div class="fld">
+            <label for="bloodType">Blood type</label>
+            <select id="bloodType">
+              <option value="">Choose</option>
+              <option>A+</option><option>A-</option>
+              <option>B+</option><option>B-</option>
+              <option>AB+</option><option>AB-</option>
+              <option>O+</option><option>O-</option>
+              <option value="N/A">N/A – I don't know</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint" id="middleHint" hidden>No middle name? Type N/A.</p>
+      </section>
+
+      <!-- ID picture -->
+      <section class="sec" aria-labelledby="secPhT">
+        <h3 id="secPhT">ID picture</h3>
+        <p class="desc">This picture is shown on the gate screen every time you enter or exit.</p>
+        <div class="photo-row">
+          <div class="photo-box" id="idPhotoBox">
+            <img id="idPhotoPreview" alt="Your ID picture" hidden>
+            <svg id="idPhotoEmpty" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>
+          </div>
+          <div class="photo-side">
+            <ul class="photo-rules">
+              <li>Recent, 1x1 or 2x2 ID picture</li>
+              <li>Plain light background</li>
+              <li>Only your face, clearly visible, no filters</li>
+            </ul>
+            <button type="button" id="idPhotoBtn" class="secondary">Upload picture</button>
+            <input type="file" id="idPhotoInput" accept="image/jpeg,image/png,image/webp" hidden>
+          </div>
+        </div>
+        <p class="status" id="idPhotoStatus" role="status" aria-live="polite" style="text-align:left;padding:0;margin:8px 0 14px;min-height:1.2em"></p>
+      </section>
+
+      <!-- School / work -->
+      <section class="sec" aria-labelledby="secWT">
+        <h3 id="secWT">School information</h3>
+        <p class="desc" id="secWDesc"></p>
+        <div class="grid two">
+          <div class="fld span2">
+            <label for="department" id="deptLabel">College</label>
+            <select id="department"></select>
+          </div>
+          <div class="fld span2" id="fCourse">
+            <label for="course" id="courseLabel">Program</label>
+            <select id="course" disabled><option value="">Choose a college first</option></select>
+          </div>
+          <div class="fld" id="fYear">
+            <label for="yearGrad">Year graduated</label>
+            <select id="yearGrad"></select>
+          </div>
+          <div class="fld span2" id="fRank">
+            <label for="rank">Academic rank</label>
+            <select id="rank">
+              <option value="">Choose your academic rank</option>
+              <optgroup label="Instructor">
+                <option>Instructor I</option><option>Instructor II</option><option>Instructor III</option>
+              </optgroup>
+              <optgroup label="Assistant Professor">
+                <option>Assistant Professor I</option><option>Assistant Professor II</option>
+                <option>Assistant Professor III</option><option>Assistant Professor IV</option>
+              </optgroup>
+              <optgroup label="Associate Professor">
+                <option>Associate Professor I</option><option>Associate Professor II</option><option>Associate Professor III</option>
+                <option>Associate Professor IV</option><option>Associate Professor V</option>
+              </optgroup>
+              <optgroup label="Professor">
+                <option>Professor I</option><option>Professor II</option><option>Professor III</option>
+                <option>Professor IV</option><option>Professor V</option><option>Professor VI</option>
+                <option>College Professor</option><option>University Professor</option>
+              </optgroup>
+              <optgroup label="Other">
+                <option>Lecturer</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="fld span2" id="fPosition">
+            <label for="position">Position <span class="opt">(optional)</span></label>
+            <input id="position" maxlength="100" placeholder="e.g. Administrative Aide">
+          </div>
+        </div>
+      </section>
+
+      <!-- Government IDs (faculty) -->
+      <section class="sec" id="secGov" aria-labelledby="secGT">
+        <h3 id="secGT">Government ID numbers</h3>
+        <p class="desc">You can type them with or without dashes.</p>
+        <div class="grid two">
+          <div class="fld" id="fTin">
+            <label for="tin">TIN</label>
+            <input id="tin" inputmode="numeric" maxlength="15" placeholder="123-456-789-000" autocomplete="off">
+          </div>
+          <div class="fld" id="fGsis">
+            <label for="gsis">GSIS number</label>
+            <input id="gsis" inputmode="numeric" maxlength="15" autocomplete="off">
+          </div>
+        </div>
+      </section>
+
+      <!-- Emergency -->
+      <section class="sec" aria-labelledby="secET">
+        <h3 id="secET">In case of emergency</h3>
+        <p class="desc">Who should we contact if something happens to you on campus?</p>
+        <div class="grid two">
+          <div class="fld span2">
+            <label for="ecName">Contact person's full name</label>
+            <input id="ecName" maxlength="150" autocomplete="off">
+          </div>
+          <div class="fld">
+            <label for="ecRel">Relationship to you</label>
+            <select id="ecRel">
+              <option value="">Choose</option>
+              <option>Parent</option><option>Guardian</option><option>Spouse</option>
+              <option>Sibling</option><option>Child</option><option>Relative</option><option>Other</option>
+            </select>
+          </div>
+          <div class="fld">
+            <label for="ecPhone">Contact number</label>
+            <input id="ecPhone" type="tel" inputmode="tel" maxlength="16" placeholder="09171234567" autocomplete="off">
+          </div>
+          <div class="fld span2">
+            <label for="ecAddr">Address <span class="opt"></span></label>
+            <input id="ecAddr" maxlength="255" autocomplete="off">
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="errbox" id="formStatus" role="alert"></div>
+    <button type="button" id="formNext" class="primary">Continue to face registration</button>
+  </div>
+
+  <!-- STEP 3: face -->
+  <div class="step" id="stepFace">
+    <h2>Register your face</h2>
+    <p class="sub">Last step. Look at the camera and follow the instructions on screen.</p>
+    <div class="who"><b id="whoName"></b><span id="whoInfo"></span></div>
+    <div class="cam">
+      <video id="faceVideo" autoplay muted playsinline aria-label="Camera view for registering your face"></video>
+      <p class="status" id="faceStatus" role="status" aria-live="polite">Starting...</p>
+    </div>
+    <ul class="tips">
+      <li>Remove glasses, cap or mask, and face a light.</li>
+      <li>Keep only your face in the frame.</li>
+    </ul>
+    <button type="button" id="captureButton" class="primary" onclick="capture()">Capture face</button>
+    <button type="button" id="registerButton" class="primary" onclick="submitForm()" disabled hidden>Register</button>
+    <button type="button" class="secondary" onclick="backToForm()">Back to details</button>
+  </div>
+
+  <!-- DONE (new students) -->
+  <div class="step" id="stepDone">
+    <h2>You are registered</h2>
+    <p class="sub">Your ID number is not released yet. Follow these steps in order.</p>
+    <div class="need"><b>Next steps</b>
+      <ol style="margin:0;padding-left:18px;color:#3c4a63">
+        <li>Go to the <b>EDP office</b> to get your ID number.</li>
+        <li>Log in to <b>My Logs</b> with your ID number and birthdate, then add your <b>signature</b>.</li>
+        <li>Go to the <b>Registrar</b> to get your COR.</li>
+        <li>Return to the <b>EDP office</b> and show your COR. EDP will release your new ID.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<input type="hidden" id="face_descriptor">
+<input type="hidden" id="face_image">
+
+<script>
+// ===== Modal alert (replaces the browser's alert) =====
+window.alert = function (message) {
+  return new Promise(function (resolve) {
+    const overlay = document.getElementById("alertOverlay");
+    const okBtn = document.getElementById("alertOk");
+    const previous = document.activeElement;
+    document.getElementById("alertMessage").textContent = String(message);
+    overlay.classList.add("show");
+    okBtn.focus();
+    function close() {
+      overlay.classList.remove("show");
+      okBtn.removeEventListener("click", close);
+      document.removeEventListener("keydown", onKey);
+      if (previous && previous.focus && document.contains(previous) && !previous.disabled) previous.focus();
+      resolve();
+    }
+    function onKey(e) { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); close(); } }
+    okBtn.addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
+  });
+};
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const API = "register_api.php";
+const CONSENT_VERSION = "2026-10-v1";
+const PRESET = new URLSearchParams(location.search).get("type");   // register.html?type=alumni preselects Alumni
+
+let consentGiven = false, currentBarcode = "", livenessStarted = false, tokenIssuedAt = 0, modelsReady = null;
+let OPTIONS = { departments: [], courses: [] };
+let verifiedEmail = "";
+window.livenessToken = "";
+
+function setBusy(btn, busy, text) {
+  if (busy) { btn.dataset.label = btn.textContent; btn.textContent = text; btn.disabled = true; }
+  else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
+}
+function msg(el, text, isError) { el.textContent = text || ""; el.classList.toggle("error", !!isError); }
+
+async function api(action, body) {
+  const res = await fetch(API + "?action=" + action, {
+    method: body ? "POST" : "GET",
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+    credentials: "same-origin"
+  });
+  let j = {};
+  try { j = await res.json(); } catch (e) { j = { error: "Unexpected server response." }; }
+  return { ok: res.ok, status: res.status, data: j };
+}
+
+// keep Tab inside an open overlay
+document.addEventListener("keydown", e => {
+  if (e.key !== "Tab") return;
+  const open = [...document.querySelectorAll(".overlay")].filter(o => getComputedStyle(o).display !== "none");
+  if (!open.length) return;
+  open.sort((a, b) => (+getComputedStyle(b).zIndex) - (+getComputedStyle(a).zIndex));
+  const top = open[0];
+  const f = [...top.querySelectorAll("button, input, [tabindex='0']")].filter(el => !el.disabled && el.offsetParent !== null);
+  if (!f.length) { e.preventDefault(); return; }
+  const first = f[0], last = f[f.length - 1];
+  if (!top.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+
+let denyTimer = null;
+function showDeny(title, text) {
+  $("denyTitle").textContent = title;
+  $("denyMsg").textContent = text || "";
+  $("denyOverlay").classList.add("show");
+  if (navigator.vibrate) navigator.vibrate([250, 100, 250]);
+  clearTimeout(denyTimer);
+  denyTimer = setTimeout(hideDeny, 3000);
+}
+function hideDeny() { clearTimeout(denyTimer); $("denyOverlay").classList.remove("show"); }
+
+// ===== Consent =====
+function showConsent() {
+  $("consentOverlay").style.display = "flex";
+  $("mainCard").setAttribute("inert", "");
+  updateConsentHint();
+  $("consentCheckbox").focus();
+}
+function acceptConsent() {
+  if (!$("consentCheckbox").checked) return;
+  consentGiven = true;
+  $("consentOverlay").style.display = "none";
+  $("mainCard").removeAttribute("inert");
+  $("mainCard").classList.remove("blurred");
+  $("badge").classList.add("visible");
+  document.querySelector("input[name=role]").focus();
+}
+function declineConsent() {
+  $("consentOverlay").style.display = "none";
+  $("declinedOverlay").classList.add("show");
+  $("declinedBtn").focus();
+}
+function reopenConsent() {
+  $("declinedOverlay").classList.remove("show");
+  $("consentCheckbox").checked = false;
+  $("consentAccept").disabled = true;
+  showConsent();
+}
+function updateConsentHint() {
+  const b = $("consentBody");
+  $("consentWrap").classList.toggle("end", b.scrollTop + b.clientHeight >= b.scrollHeight - 4);
+}
+$("consentBody").addEventListener("scroll", updateConsentHint);
+
+// ===== Steps =====
+function setProgress(n) {
+  document.querySelectorAll("#progress li").forEach(li => {
+    const k = Number(li.dataset.n);
+    li.className = k < n ? "done" : (k === n ? "now" : "");
+    if (k === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+  });
+}
+function showStep(id) {
+  ["stepRole", "stepForm", "stepFace", "stepDone"].forEach(x => $(x).classList.toggle("show", x === id));
+  setProgress(id === "stepRole" ? 1 : id === "stepForm" ? 2 : 3);
+  window.scrollTo(0, 0);
+}
+function showDone() {
+  showStep("stepDone");
+  document.querySelectorAll("#progress li").forEach(li => { li.className = "done"; li.removeAttribute("aria-current"); });
+}
+
+const ROLE_NAMES = { student: "Student", faculty: "Faculty", staff: "Staff", alumni: "Alumni" };
+const NEEDS = {
+  new:     ["Your full name and birthdate", "Your college and program", "An ID picture (1x1 or 2x2) saved on your phone or computer", "An emergency contact person and their number", "You will get your ID number from the EDP office after you register"],
+  old:     ["Your student ID number", "Your CTU email (@ctu.edu.ph), open in Outlook, for a 6-digit code", "Your college and program", "An ID picture (1x1 or 2x2) saved on your phone or computer", "An emergency contact person and their number"],
+  faculty: ["Your employee ID number", "Your CTU email (@ctu.edu.ph), open in Outlook, for a 6-digit code", "Your academic rank", "Your TIN and GSIS number", "An ID picture (1x1 or 2x2) saved on your phone or computer", "An emergency contact person and their number"],
+  staff:   ["Your employee ID number", "Your office and position", "An ID picture (1x1 or 2x2) saved on your phone or computer", "An emergency contact person and their number"],
+  alumni:  ["The student ID number you had when you studied", "The birthdate on your school record", "Your program and the year you graduated", "An ID picture (1x1 or 2x2) saved on your phone or computer", "An emergency contact person and their number"]
+};
+
+function updateRoleStep() {
+  const r = role();
+  $("roleChoices").hidden = !!r;
+  $("roleChip").hidden = !r;
+  $("roleChipName").textContent = ROLE_NAMES[r] || "";
+  $("studentType").hidden = r !== "student";
+  const key = r === "student" ? (isOldStudent() ? "old" : "new") : r;
+  $("needBox").hidden = !key;
+  $("needList").innerHTML = "";
+  (NEEDS[key] || []).forEach(t => { const li = document.createElement("li"); li.textContent = t; $("needList").appendChild(li); });
+  msg($("roleStatus"), "");
+}
+
+$("roleChange").addEventListener("click", () => {
+  const c = document.querySelector("input[name=role]:checked");
+  if (c) c.checked = false;
+  updateRoleStep();
+  document.querySelector("input[name=role]").focus();
+});
+
+$("roleNext").addEventListener("click", () => {
+  if (!role()) { msg($("roleStatus"), "Choose who you are first.", true); document.querySelector("input[name=role]").focus(); return; }
+  updateForm();
+  showStep("stepForm");
+  (isNewStudent() ? $("firstName") : $("idNumber")).focus({ preventScroll: true });
+});
+$("changeRole").addEventListener("click", () => { showStep("stepRole"); $("roleChange").focus(); });
+
+// ===== ID picture =====
+let idPhotoData = "";
+$("idPhotoBtn").addEventListener("click", () => $("idPhotoInput").click());
+
+function loadImg(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("unreadable")); };
+    img.src = url;
+  });
+}
+function photoMsg(text, kind) {
+  const st = $("idPhotoStatus");
+  st.textContent = text || "";
+  st.classList.toggle("error", kind === "error");
+  st.classList.toggle("ok", kind === "ok");
+}
+function clearIdPhoto() {
+  idPhotoData = "";
+  $("idPhotoPreview").hidden = true; $("idPhotoPreview").removeAttribute("src");
+  $("idPhotoEmpty").hidden = false;
+  $("idPhotoBox").classList.remove("has");
+  $("idPhotoBtn").textContent = "Upload picture";
+}
+
+$("idPhotoInput").addEventListener("change", async () => {
+  const file = $("idPhotoInput").files[0];
+  $("idPhotoInput").value = "";            // lets the same file be chosen again
+  if (!file) return;
+  $("idPhotoBox").classList.remove("invalid");
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { clearIdPhoto(); photoMsg("Use a JPG or PNG picture.", "error"); return; }
+  if (file.size > 15 * 1024 * 1024) { clearIdPhoto(); photoMsg("The picture is too large (max 15 MB).", "error"); return; }
+  photoMsg("Checking the picture…");
+  let img;
+  try { img = await loadImg(file); } catch (e) { clearIdPhoto(); photoMsg("This picture could not be opened. Try another one.", "error"); return; }
+  if (img.naturalWidth < 150 || img.naturalHeight < 150) { clearIdPhoto(); photoMsg("The picture is too small. Use a clearer one.", "error"); return; }
+
+  // Make sure there is exactly one face (skipped if the face models could not load)
+  try {
+    await Promise.race([modelsReady, sleep(15000).then(() => { throw new Error("slow"); })]);
+    const faces = await faceapi.detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 }));
+    if (faces.length === 0) { clearIdPhoto(); photoMsg("No face was found. Use a clear ID picture of your face.", "error"); return; }
+    if (faces.length > 1) { clearIdPhoto(); photoMsg("More than one face was found. Use a picture of only you.", "error"); return; }
+  } catch (e) { console.warn("ID photo face check skipped:", e); }
+
+  // Shrink to max 600 px on the longer side, white background (for transparent PNGs)
+  const scale = Math.min(1, 600 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+  const cx = c.getContext("2d");
+  cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
+  cx.drawImage(img, 0, 0, c.width, c.height);
+  idPhotoData = c.toDataURL("image/jpeg", 0.85);
+
+  $("idPhotoPreview").src = idPhotoData; $("idPhotoPreview").hidden = false;
+  $("idPhotoEmpty").hidden = true;
+  $("idPhotoBox").classList.add("has");
+  $("idPhotoBtn").textContent = "Change picture";
+  photoMsg("✓ Picture added", "ok");
+});
+
+// ===== Details form =====
+function role() { const c = document.querySelector("input[name=role]:checked"); return c ? c.value : ""; }
+function isOldStudent() { return role() === "student" && document.querySelector("input[name=stype]:checked").value === "old"; }
+function isNewStudent() { return role() === "student" && !isOldStudent(); }
+function needsEmail() { return isOldStudent() || role() === "faculty"; }   // these verify a school email with a code
+
+function fillDepartments() {
+  const type = role() === "staff" ? "office" : "college";
+  const sel = $("department"), keep = sel.value;
+  sel.innerHTML = "";
+  sel.add(new Option(role() === "staff" ? "Choose your office" : "Choose your college", ""));
+  OPTIONS.departments.filter(d => d.type === type).forEach(d => sel.add(new Option(d.name, String(d.id))));
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : "";
+  fillCourses();
+}
+
+function fillCourses() {
+  const dept = Number($("department").value);
+  const sel = $("course"), keep = sel.value;
+  sel.innerHTML = "";
+  if (!dept) {
+    sel.add(new Option("Choose a college first", ""));
+    sel.disabled = true;
+    return;
+  }
+  const list = OPTIONS.courses.filter(c => c.department_id === dept);
+  if (!list.length) {
+    sel.add(new Option("No programs for this college yet", ""));
+    sel.disabled = true;
+    return;
+  }
+  sel.add(new Option("Choose your program", ""));
+  list.forEach(c => sel.add(new Option(c.name ? c.code + " – " + c.name : c.code, String(c.id))));
+  sel.disabled = false;
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : "";
+}
+
+function updateForm() {
+  const r = role();
+  const hasCourse = r === "student" || r === "alumni";
+  const work = r === "faculty" || r === "staff";
+  $("chipRole").textContent = r === "student" ? (isOldStudent() ? "Old student" : "New student") : (ROLE_NAMES[r] || "");
+  $("alumniNote").hidden = r !== "alumni";
+  $("secIdDesc").textContent =
+    needsEmail() ? "Enter your ID number, then verify your CTU email. We will send a 6-digit code to your Outlook inbox." :
+    r === "alumni" ? "We will look up your record using your old student ID." : "Enter your ID number.";
+  $("secId").hidden = isNewStudent();
+  $("secGov").hidden = r !== "faculty";
+  $("secWT").textContent = work ? "Work information" : "School information";
+  $("secWDesc").textContent = r === "staff" ? "Choose the office where you work." : work ? "Choose your college and academic rank." :
+    r === "alumni" ? "Choose the program you finished and the year you graduated." : "Choose your college first, then your program.";
+  $("fEmail").hidden = !needsEmail();
+  $("fCourse").hidden = !hasCourse;
+  $("fYear").hidden = r !== "alumni";
+  $("fRank").hidden = $("fTin").hidden = $("fGsis").hidden = r !== "faculty";
+  $("fPosition").hidden = r !== "staff";
+  $("deptLabel").textContent = r === "staff" ? "Office" : "College";
+  $("courseLabel").textContent = r === "alumni" ? "Program you graduated from" : "Program";
+  $("idLabel").textContent =
+    r === "alumni" ? "Student ID number (from when you studied)" :
+    (r === "faculty" || r === "staff") ? "Employee ID number" : "Student ID number";
+  formErr("");
+  fillDepartments();
+}
+
+document.querySelectorAll("input[name=role], input[name=stype]").forEach(x => x.addEventListener("change", updateRoleStep));
+
+function formErr(text) { $("formStatus").textContent = text || ""; $("formStatus").classList.toggle("show", !!text); }
+// red outline on the field with the problem; removed when the person changes it
+function markInvalid(el) {
+  document.querySelectorAll(".invalid").forEach(x => x.classList.remove("invalid"));
+  if (!el) return;
+  const box = el.id === "idPhotoBtn" ? $("idPhotoBox") : el;
+  box.classList.add("invalid");
+  if (box === el) el.setAttribute("aria-invalid", "true");
+}
+document.addEventListener("input", e => { if (e.target.classList) { e.target.classList.remove("invalid"); e.target.removeAttribute("aria-invalid"); } });
+document.addEventListener("change", e => { if (e.target.classList) { e.target.classList.remove("invalid"); e.target.removeAttribute("aria-invalid"); } });
+$("department").addEventListener("change", fillCourses);
+
+// If the email is changed after it was verified, it must be verified again
+$("email").addEventListener("input", () => {
+  if (verifiedEmail && $("email").value.trim().toLowerCase() !== verifiedEmail) {
+    verifiedEmail = "";
+    $("emailOk").hidden = true;
+    $("sendPin").disabled = false;
+  }
+});
+
+// ===== Email PIN (old students) =====
+let resendTimer = null;
+function startResendCountdown(sec) {
+  const btn = $("sendPin");
+  clearInterval(resendTimer);
+  btn.disabled = true;
+  btn.textContent = "Resend (" + sec + ")";
+  resendTimer = setInterval(() => {
+    sec--;
+    if (sec <= 0) { clearInterval(resendTimer); btn.disabled = !!verifiedEmail; btn.textContent = "Resend code"; return; }
+    btn.textContent = "Resend (" + sec + ")";
+  }, 1000);
+}
+
+$("sendPin").addEventListener("click", async () => {
+  const email = $("email").value.trim().toLowerCase();
+  const st = $("emailStatus");
+  if (!/^[a-z0-9._%+\-]+@ctu\.edu\.ph$/.test(email)) { msg(st, "Use your CTU school email (ending in @ctu.edu.ph).", true); $("email").focus(); return; }
+  if (!/^[0-9]{1,8}$/.test($("idNumber").value.trim())) { msg(st, "Enter your ID number first.", true); $("idNumber").focus(); return; }
+  const btn = $("sendPin");
+  setBusy(btn, true, "Sending…");
+  msg(st, "Sending the code…");
+  try {
+    const r = await api("send_pin", { email, id_number: $("idNumber").value.trim() });
+    if (!r.ok) { setBusy(btn, false); msg(st, r.data.error || "Could not send the code.", true); return; }
+    msg(st, r.data.message);
+    $("pinRow").hidden = false;
+    $("pin").value = "";
+    $("pin").focus();
+    startResendCountdown(60);
+  } catch (e) {
+    setBusy(btn, false);
+    msg(st, "Could not reach the server.", true);
+  }
+});
+
+async function verifyPin() {
+  const email = $("email").value.trim().toLowerCase();
+  const pin = $("pin").value.trim();
+  const st = $("emailStatus");
+  if (!/^[0-9]{6}$/.test(pin)) { msg(st, "Enter the 6-digit code from the email.", true); $("pin").focus(); return; }
+  const btn = $("verifyPin");
+  setBusy(btn, true, "Checking…");
+  try {
+    const r = await api("verify_pin", { email, pin });
+    setBusy(btn, false);
+    if (!r.ok) { msg(st, r.data.error || "Wrong code.", true); return; }
+    verifiedEmail = email;
+    $("pinRow").hidden = true;
+    $("emailOk").hidden = false;
+    clearInterval(resendTimer);
+    $("sendPin").textContent = "Send code";
+    $("sendPin").disabled = true;
+    msg(st, "");
+  } catch (e) {
+    setBusy(btn, false);
+    msg(st, "Could not reach the server.", true);
+  }
+}
+$("verifyPin").addEventListener("click", verifyPin);
+$("pin").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); verifyPin(); } });
+
+// ===== Save details, then go to the face step =====
+function collect() {
+  return {
+    role: role(),
+    student_type: isOldStudent() ? "old" : "new",
+    id_number: $("idNumber").value.trim(),
+    first_name: $("firstName").value.trim(),
+    middle_name: $("middleName").value.trim(),
+    last_name: $("lastName").value.trim(),
+    email: $("email").value.trim().toLowerCase(),
+    birthdate: $("birthdate").value,
+    department_id: Number($("department").value) || 0,
+    course_id: Number($("course").value) || 0,
+    position: role() === "faculty" ? $("rank").value : $("position").value.trim(),
+    tin: $("tin").value.trim(),
+    gsis_no: $("gsis").value.trim(),
+    year_graduated: Number($("yearGrad").value) || 0,
+    blood_type: $("bloodType").value,
+    ec_name: $("ecName").value.trim(),
+    ec_relationship: $("ecRel").value,
+    ec_phone: $("ecPhone").value.trim(),
+    ec_address: $("ecAddr").value.trim(),
+    id_photo: idPhotoData,
+    cor: ""
+  };
+}
+
+function checkForm(d) {
+  if (!isNewStudent() && !/^[0-9]{1,8}$/.test(d.id_number)) return ["Enter your ID number (digits only).", "idNumber"];
+  if (!d.first_name) return ["Enter your first name.", "firstName"];
+  if (!d.middle_name) return ["Enter your middle name, or type N/A if you have none.", "middleName"];
+  if (!d.last_name) return ["Enter your last name.", "lastName"];
+  if (needsEmail() && (!d.email || verifiedEmail !== d.email)) return ["Verify your school email with the 6-digit code first.", "email"];
+  if (!d.birthdate) return ["Enter your birthdate.", "birthdate"];
+  if (!d.blood_type) return ["Choose your blood type, or N/A if you don't know it.", "bloodType"];
+  if (!d.id_photo) return ["Upload your ID picture.", "idPhotoBtn"];
+  if (!d.department_id) return [d.role === "staff" ? "Choose your office." : "Choose your college.", "department"];
+  if ((d.role === "student" || d.role === "alumni") && !d.course_id) return ["Choose your course.", "course"];
+  if (d.role === "alumni" && !d.year_graduated) return ["Choose the year you graduated.", "yearGrad"];
+  if (d.role === "faculty") {
+    if (!d.position) return ["Choose your academic rank.", "rank"];
+    const tin = d.tin.replace(/[^0-9]/g, "");
+    if (tin.length !== 9 && tin.length !== 12) return ["Enter your TIN: 9 digits, or 12 with the branch code.", "tin"];
+    if (!/^[0-9]{8,15}$/.test(d.gsis_no.replace(/[^0-9]/g, ""))) return ["Enter your GSIS number (digits only).", "gsis"];
+  }
+  if (!d.ec_name) return ["Enter your emergency contact's full name.", "ecName"];
+  if (!d.ec_relationship) return ["Choose how your emergency contact is related to you.", "ecRel"];
+  if (!/^\+?[0-9]{7,15}$/.test(d.ec_phone.replace(/[\s\-().]/g, ""))) return ["Enter a valid contact number (e.g. 09171234567).", "ecPhone"];
+  return null;
+}
+
+// ===== Review sheet: shows what was typed; resolves true on Confirm, false on Edit =====
+function reviewDetails(d) {
+  const picked = id => $(id).value ? $(id).selectedOptions[0].text : "";
+  const work = d.role === "faculty" || d.role === "staff";
+  const sections = [
+    ["Personal information", [
+      ["Registering as", $("chipRole").textContent],
+      [work ? "Employee ID number" : "Student ID number", isNewStudent() ? "" : d.id_number],
+      ["First name", d.first_name],
+      ["Middle name", d.middle_name],
+      ["Last name", d.last_name],
+      ["Birthdate", d.birthdate && new Date(d.birthdate + "T00:00:00").toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })],
+      ["Blood type", d.blood_type],
+      ["CTU email", needsEmail() ? d.email : ""]
+    ]],
+    [work ? "Work information" : "School information", [
+      [d.role === "staff" ? "Office" : "College", picked("department")],
+      ["Program", d.course_id ? picked("course") : ""],
+      ["Year graduated", d.role === "alumni" ? picked("yearGrad") : ""],
+      ["Academic rank", d.role === "faculty" ? d.position : ""],
+      ["Position", d.role === "staff" ? d.position : ""]
+    ]],
+    ["Government ID numbers", d.role === "faculty" ? [["TIN", d.tin], ["GSIS number", d.gsis_no]] : []],
+    ["In case of emergency", [
+      ["Contact person", d.ec_name],
+      ["Relationship", d.ec_relationship],
+      ["Contact number", d.ec_phone],
+      ["Address", d.ec_address]
+    ]]
+  ];
+
+  const body = $("reviewBody");
+  body.textContent = "";
+  sections.forEach(([title, rows]) => {
+    rows = rows.filter(r => r[1]);
+    if (!rows.length) return;
+    const h = document.createElement("h3"); h.textContent = title;
+    const dl = document.createElement("dl"); dl.className = "rv-list";
+    rows.forEach(([label, value]) => {
+      const row = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = label; dd.textContent = value;
+      row.append(dt, dd); dl.appendChild(row);
+    });
+    body.append(h, dl);
+  });
+  $("reviewPhoto").src = d.id_photo;
+
+  return new Promise(resolve => {
+    const overlay = $("reviewOverlay");
+    function close(ok) {
+      overlay.classList.remove("show");
+      $("mainCard").removeAttribute("inert");
+      $("reviewEdit").onclick = $("reviewConfirm").onclick = null;
+      document.removeEventListener("keydown", onKey);
+      if (!ok) $("formNext").focus();
+      resolve(ok);
+    }
+    function onKey(e) { if (e.key === "Escape") { e.preventDefault(); close(false); } }
+    $("reviewEdit").onclick = () => close(false);
+    $("reviewConfirm").onclick = () => close(true);
+    document.addEventListener("keydown", onKey);
+    $("mainCard").setAttribute("inert", "");
+    overlay.classList.add("show");
+    overlay.querySelector(".modal").scrollTop = 0;
+    $("reviewTitle").focus();
+  });
+}
+
+$("formNext").addEventListener("click", async () => {
+  if (!consentGiven) { alert("You must accept the biometric data consent first."); return; }
+  const d = collect();
+  const problem = checkForm(d);
+  if (problem) {
+    formErr(problem[0]);
+    const el = $(problem[1]);
+    markInvalid(el);
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.focus({ preventScroll: true });
+    return;
+  }
+
+  formErr(""); markInvalid(null);
+  if (!(await reviewDetails(d))) return;
+
+  const btn = $("formNext");
+  setBusy(btn, true, "Saving…");
+  formErr(""); markInvalid(null);
+  try {
+    const r = await api("save_details", d);
+    if (!r.ok) {
+      formErr(r.data.error || "Could not save your details.");
+      if (r.status === 409 && r.data.already) showDeny("ALREADY REGISTERED", (d.id_number ? "ID " + d.id_number : "This person") + " already has a registered face. Ask the administrator if this is a mistake.");
+      return;
+    }
+    showFaceStep(r.data);
+  } catch (e) {
+    formErr("Could not reach the server. Check your connection and try again.");
+  } finally {
+    setBusy(btn, false);
+  }
+});
+
+// ===== Face step (liveness + capture) =====
+function stopStream(v) {
+  if (v.srcObject) v.srcObject.getTracks().forEach(t => t.stop());
+  v.srcObject = null;
+}
+async function openCamera(v, facing, statusEl) {
+  stopStream(v);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    statusEl.innerText = "Camera needs HTTPS. Open the secure (https) link.";
+    return false;
+  }
+  try {
+    v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 } }, audio: false });
+    await v.play().catch(() => {});
+    return true;
+  } catch (e) {
+    console.error(e);
+    statusEl.innerText = "Camera blocked. Allow camera access in browser settings.";
+    return false;
+  }
+}
+
+function resetFaceButtons() {
+  $("registerButton").disabled = true;
+  $("captureButton").textContent = "Capture face";
+}
+
+async function showFaceStep(info) {
+  currentBarcode = info.barcode;
+  $("whoName").textContent = info.name;
+  $("whoInfo").textContent = (info.can_reenroll ? "Re-registration · " : "") +
+    [info.role ? info.role.charAt(0).toUpperCase() + info.role.slice(1) : "", info.course, info.year ? "Class of " + info.year : "", info.department].filter(Boolean).join(" · ") +
+    (isNewStudent() ? "" : " · ID " + info.barcode);
+  showStep("stepFace");
+  resetFaceButtons();
+
+  const st = $("faceStatus");
+  st.innerText = "Starting camera...";
+  const ok = await openCamera($("faceVideo"), "user", st);
+  if (!ok) return;
+  st.innerText = "Loading face models...";
+  $("captureButton").disabled = true;
+  try { await modelsReady; } catch (e) { st.innerText = "Could not load face models."; return; }
+  if (!livenessStarted) { Liveness.init($("faceVideo"), st); livenessStarted = true; }
+  else Liveness.reset();
+  $("captureButton").disabled = false;
+  st.innerText = "Ready. Center your face, then tap Capture face.";
+}
+
+function backToForm() {
+  stopStream($("faceVideo"));
+  window.livenessToken = "";
+  $("face_descriptor").value = ""; $("face_image").value = "";
+  currentBarcode = "";
+  resetFaceButtons();
+  showStep("stepForm");
+  // A verified email (old students, faculty) was used up when the details were saved
+  if (needsEmail()) {
+    verifiedEmail = "";
+    $("emailOk").hidden = true;
+    $("sendPin").disabled = false;
+    msg($("emailStatus"), "Verify your email again to change your details.");
+  }
+}
+
+function showCaptured() {
+  $("captureOverlay").classList.add("show");
+  if (navigator.vibrate) navigator.vibrate(150);
+  $("captureOk").focus();
+}
+function hideCaptured() {
+  $("captureOverlay").classList.remove("show");
+  const r = $("registerButton");
+  if (!r.disabled) r.focus();
+}
+
+async function capture() {
+  if (!consentGiven) { alert("You must accept the biometric data consent before capturing."); return; }
+  const capBtn = $("captureButton");
+  if (capBtn.disabled) return;
+  $("face_descriptor").value = ""; $("face_image").value = "";
+  window.livenessToken = "";
+  $("registerButton").disabled = true;
+  const st = $("faceStatus");
+  const label = capBtn.textContent;
+  capBtn.disabled = true;
+  try {
+    const result = await Liveness.run();
+    if (!result.ok) { st.innerText = result.reason; return; }
+
+    st.innerText = "Verifying...";
+    try {
+      const tk = await fetch("liveness_token.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challenges: result.challenges, sharpness: result.sharpness })
+      });
+      const tj = await tk.json();
+      if (!tj.token) { st.innerText = (tj.error || "Liveness verification failed"); return; }
+      window.livenessToken = tj.token;
+      tokenIssuedAt = Date.now();
+    } catch (e) { st.innerText = "Could not verify liveness with server"; return; }
+
+    st.innerText = "Hold still...";
+    const video = $("faceVideo");
+    let detection = null;
+    for (let i = 0; i < 5; i++) {
+      detection = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
+      if (detection) break;
+      st.innerText = "Adjusting... " + (i + 1);
+      await sleep(200);
+    }
+    if (!detection) { st.innerText = "Face not detected. Try again."; return; }
+
+    $("face_descriptor").value = JSON.stringify(Array.from(detection.descriptor));
+    const c = document.createElement("canvas");
+    c.width = video.videoWidth; c.height = video.videoHeight;
+    c.getContext("2d").drawImage(video, 0, 0);
+    $("face_image").value = c.toDataURL("image/jpeg");
+    $("registerButton").disabled = false;
+    capBtn.textContent = "Retake";
+    st.innerText = "Face captured! Registering...";
+
+    const tokenAge = Date.now() - tokenIssuedAt;
+    if (tokenAge < 2200) await sleep(2200 - tokenAge);
+
+    await submitForm();
+    if (currentBarcode) st.innerText = "Registration failed. Tap Retake to try again.";
+  } finally {
+    capBtn.disabled = false;
+    if (capBtn.textContent === label && !$("registerButton").disabled) capBtn.textContent = "Retake";
+  }
+}
+
+async function submitForm() {
+  const regBtn = $("registerButton");
+  if (regBtn.disabled) return;
+  if (!consentGiven) { alert("Biometric consent is required to register."); return; }
+  const descriptor = $("face_descriptor").value, image = $("face_image").value;
+  if (!currentBarcode) { alert("Fill in your details first."); return; }
+  if (!descriptor || !image || !window.livenessToken) { alert("Capture your face first."); return; }
+
+  setBusy(regBtn, true, "Saving…");
+  $("captureButton").disabled = true;
+  try {
+    const res = await fetch("register.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        barcode: currentBarcode,
+        face_descriptor: descriptor,
+        face_image: image,
+        liveness_token: window.livenessToken,
+        consent: consentGiven,
+        consent_version: CONSENT_VERSION
+      })
+    });
+    const raw = await res.text();
+    let ok = false, message = raw;
+    try {
+      const j = JSON.parse(raw);
+      if (j && typeof j === "object") { ok = j.ok === true; message = j.message || j.error || raw; }
+    } catch (e) { ok = false; }
+
+    if (ok) {
+      if (isNewStudent()) {
+        message += "\n\nNext steps:\n1. Go to the EDP office to get your ID number.\n2. Log in to My Logs with your ID number and birthdate, then add your signature.\n3. Go to the Registrar to get your COR.\n4. Return to the EDP office and show your COR. EDP will release your new ID.";
+      } else if (isOldStudent()) {
+        message += "\n\nNext steps:\n1. Log in to My Logs with your ID number and birthdate, then add your signature.\n2. Bring your COR to the EDP office to release your new ID.\nYour ID number: " + currentBarcode;
+      } else {
+        message += "\n\nYour ID number: " + currentBarcode + "\nUse it with your birthdate to log in to My Logs.";
+      }
+    }
+    await alert(message);
+
+    if (ok) {
+      stopStream($("faceVideo"));
+      $("face_descriptor").value = ""; $("face_image").value = "";
+      window.livenessToken = ""; currentBarcode = "";
+      Liveness.reset();
+      if (isNewStudent()) {
+        // A new student has no ID number yet, so there is nothing to log in with. Show the next steps instead.
+        showDone();
+      } else {
+        window.location.href = "member_portal.php";
+      }
+      return;
+    }
+  } catch (err) {
+    alert("Error submitting form");
+    console.error(err);
+  } finally {
+    regBtn.textContent = regBtn.dataset.label || "Register";
+    $("captureButton").disabled = false;
+    regBtn.disabled = !($("face_descriptor").value && $("face_image").value);
+  }
+}
+
+// ===== Start =====
+window.addEventListener("load", async () => {
+  const d = new Date();
+  $("birthdate").max = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  $("birthdate").min = "1920-01-01";
+  const ys = $("yearGrad");
+  ys.add(new Option("Choose the year", ""));
+  for (let y = d.getFullYear(); y >= 1950; y--) ys.add(new Option(String(y), String(y)));
+
+  updateConsentHint();
+  $("consentCheckbox").focus();
+
+  try {
+    const r = await api("options");
+    if (r.ok) OPTIONS = r.data;
+    else formErr("Could not load colleges. Reload the page.");
+  } catch (e) {
+    formErr("Could not reach the server. Reload the page.");
+  }
+
+  if (PRESET && ["student", "staff", "alumni", "faculty"].includes(PRESET)) {
+    const pre = document.querySelector("input[name=role][value=" + PRESET + "]");
+    if (pre) pre.checked = true;
+  }
+  setProgress(1);
+  updateRoleStep();
+  updateForm();
+
+  modelsReady = (async () => {
+    const U = "./models";
+    await faceapi.nets.tinyFaceDetector.loadFromUri(U);
+    await faceapi.nets.faceLandmark68Net.loadFromUri(U);
+    await faceapi.nets.faceRecognitionNet.loadFromUri(U);
+  })();
+});
+</script>
+</body>
+</html>
